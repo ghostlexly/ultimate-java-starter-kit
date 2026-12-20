@@ -6,7 +6,7 @@
 - PostgreSQL + Flyway migrations
 - JJWT (RSA256)
 - Stateless REST API with JWT authentication
-- You can only use these Lombok annotations: `@Getter`, `@Setter`, `@RequiredArgsConstructor`
+- You can only use these Lombok annotations: `@Getter`, `@Setter`, `@RequiredArgsConstructor`, `@Slf4j`
 - Use Java 25 features: unnamed variables (`_`), pattern matching, records, etc.
 
 ## Package Structure
@@ -81,7 +81,7 @@ shared/
 ## Constructor Injection
 
 - All dependencies are `private final` fields
-- Logging via `private final Logger log = LoggerFactory.getLogger(ClassName.class)`
+- Logging via Lombok's `@Slf4j` on the class (gives `log`). Never declare a `Logger` field by hand in new code.
 - Prefer lombok's @RequiredArgsConstructor
 
 ## Use Case Pattern
@@ -253,6 +253,8 @@ public record SendCodeRequest(
 ## Code Style
 
 - Never write `if` on a single line
+- No blank line between an opening brace and a `return` that is the first statement of its block (method, `if`,
+  lambda). Keep one blank line before a `return` that follows other statements.
 - Extract complex lambda logic into private methods
 - Use `@NonNull` from `org.jspecify.annotations` when overriding `@NullMarked` methods
 - Constants as `private static final` (e.g. `SecureRandom`, `Duration`)
@@ -369,7 +371,10 @@ Run a single tier with `./mvnw test -Dtest='com.lunisoft.javastarter.unit.**'` (
 - **One `@Nested` class per endpoint**, named after the action (`SendCode`, `VerifyCode`), each with a
   `/** HTTP_METHOD /api/path */` Javadoc and a `private static final String URL` constant.
 - Shared `@Autowired` repositories and the `MockMvcTester` live on the outer class; nested classes reference them.
-- **Test names**: `returns_<status>_when_<condition>` (snake_case), declared `throws Exception`.
+- **Test names**: `returns_<status>_when_<condition>` (snake_case).
+- **No `throws Exception` by default** on test methods and helpers: `MockMvcTester` and
+  `jsonMapper.writeValueAsString(...)` (Jackson 3) throw no checked exception. Declare it only when the compiler
+  requires it (e.g. legacy `mockMvc.perform(...)`).
 - **Each endpoint covers at least** the happy path, the wrong-role case (`403`) and the unauthenticated case (`401`).
 - **Arrange**: persist state with `fixtures.givenX(...)`, then build the body by serializing the endpoint's real
   request record: `jsonMapper.writeValueAsString(new XxxRequest(...))`. Never hand-write JSON strings.
@@ -405,7 +410,7 @@ public class CustomerCleaningRequestControllerIntegrationTest extends AbstractIn
         private static final String URL = "/api/customer/cleaning-requests";
 
         @Test
-        void returns_200_when_creates_cleaning_request() throws Exception {
+        void returns_200_when_creates_cleaning_request() {
             var customer = fixtures.givenCustomer("customer@example.com");
             var account = customer.getAccount();
             var housekeeperServiceType = fixtures.givenServiceType("HOUSE");
@@ -443,7 +448,7 @@ public class CustomerCleaningRequestControllerIntegrationTest extends AbstractIn
         }
 
         @Test
-        void returns_403_when_user_role_is_not_customer() throws Exception {
+        void returns_403_when_user_role_is_not_customer() {
             var housekeeper = fixtures.givenHousekeeper("housekeeper@example.com");
             var account = housekeeper.getAccount();
             var housekeeperServiceType = fixtures.givenServiceType("HOUSE");
@@ -462,7 +467,7 @@ public class CustomerCleaningRequestControllerIntegrationTest extends AbstractIn
         }
 
         @Test
-        void returns_401_when_user_not_authenticated() throws Exception {
+        void returns_401_when_user_not_authenticated() {
             var body = jsonMapper.writeValueAsString(
                     new CleaningRequestCreateRequest(180.00, UUID.randomUUID(), null, null));
 
