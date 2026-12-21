@@ -9,6 +9,7 @@ import com.lunisoft.javastarter.module.auth.entity.VerificationToken;
 import com.lunisoft.javastarter.module.auth.entity.VerificationType;
 import com.lunisoft.javastarter.module.auth.event.LoginCodeRequestedEvent;
 import com.lunisoft.javastarter.module.auth.repository.VerificationTokenRepository;
+import com.lunisoft.javastarter.module.auth.service.LoginCodeGenerator;
 import com.lunisoft.javastarter.module.customer.entity.Customer;
 import com.lunisoft.javastarter.module.customer.repository.CustomerRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +18,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -27,15 +27,14 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class SendCodeUseCase {
 
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-
     private final AccountRepository accountRepository;
     private final CustomerRepository customerRepository;
     private final VerificationTokenRepository verificationTokenRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final LoginCodeGenerator loginCodeGenerator;
 
     /**
-     * Generates a 4-digit login code and stores it as a VerificationToken. Creates the account if it
+     * Generates a login code and stores it as a VerificationToken. Creates the account if it
      * doesn't exist (defaults to CUSTOMER role).
      */
     @Transactional
@@ -63,7 +62,7 @@ public class SendCodeUseCase {
                 .findFirstByAccountIdAndTypeOrderByCreatedAtDesc(account.getId(), VerificationType.LOGIN_CODE)
                 .ifPresent(this::checkCooldown);
 
-        String code = "%06d".formatted(SECURE_RANDOM.nextInt(1_000_000));
+        String code = loginCodeGenerator.generate();
 
         Instant expiresAt = Instant.now().plus(AuthConstants.LOGIN_CODE_EXPIRATION_MINUTES, ChronoUnit.MINUTES);
 

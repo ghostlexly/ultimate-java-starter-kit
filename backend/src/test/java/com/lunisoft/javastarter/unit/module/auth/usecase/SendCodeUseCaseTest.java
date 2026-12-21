@@ -1,6 +1,5 @@
 package com.lunisoft.javastarter.unit.module.auth.usecase;
 
-import com.lunisoft.javastarter.module.auth.usecase.SendCodeUseCase;
 import com.lunisoft.javastarter.core.exception.BusinessRuleException;
 import com.lunisoft.javastarter.module.account.entity.Account;
 import com.lunisoft.javastarter.module.account.entity.Role;
@@ -10,6 +9,8 @@ import com.lunisoft.javastarter.module.auth.entity.VerificationToken;
 import com.lunisoft.javastarter.module.auth.entity.VerificationType;
 import com.lunisoft.javastarter.module.auth.event.LoginCodeRequestedEvent;
 import com.lunisoft.javastarter.module.auth.repository.VerificationTokenRepository;
+import com.lunisoft.javastarter.module.auth.service.LoginCodeGenerator;
+import com.lunisoft.javastarter.module.auth.usecase.SendCodeUseCase;
 import com.lunisoft.javastarter.module.customer.repository.CustomerRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -44,6 +45,9 @@ class SendCodeUseCaseTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    @Mock
+    private LoginCodeGenerator loginCodeGenerator;
+
     @InjectMocks
     private SendCodeUseCase sendCodeUseCase;
 
@@ -54,6 +58,7 @@ class SendCodeUseCaseTest {
         when(verificationTokenRepository.findFirstByAccountIdAndTypeOrderByCreatedAtDesc(
                         account.getId(), VerificationType.LOGIN_CODE))
                 .thenReturn(Optional.empty());
+        when(loginCodeGenerator.generate()).thenReturn("123456");
 
         sendCodeUseCase.execute(account.getEmail());
 
@@ -72,6 +77,7 @@ class SendCodeUseCaseTest {
         when(verificationTokenRepository.findFirstByAccountIdAndTypeOrderByCreatedAtDesc(
                         any(), eq(VerificationType.LOGIN_CODE)))
                 .thenReturn(Optional.empty());
+        when(loginCodeGenerator.generate()).thenReturn("123456");
 
         sendCodeUseCase.execute(account.getEmail());
 
@@ -124,6 +130,8 @@ class SendCodeUseCaseTest {
                         account.getId(), VerificationType.LOGIN_CODE))
                 .thenReturn(Optional.of(oldToken));
 
+        when(loginCodeGenerator.generate()).thenReturn("123456");
+
         sendCodeUseCase.execute(account.getEmail());
 
         verify(verificationTokenRepository).save(any(VerificationToken.class));
@@ -137,6 +145,7 @@ class SendCodeUseCaseTest {
         when(verificationTokenRepository.findFirstByAccountIdAndTypeOrderByCreatedAtDesc(
                         account.getId(), VerificationType.LOGIN_CODE))
                 .thenReturn(Optional.empty());
+        when(loginCodeGenerator.generate()).thenReturn("123456");
 
         sendCodeUseCase.execute(account.getEmail());
 
